@@ -44,6 +44,88 @@ private const val DARK_COCKPIT_MAP_STYLE = """
 """
 
 @Composable
+fun TripperMapPreview(
+    telemetry: TelemetryState,
+    onOpenMap: () -> Unit
+) {
+    val riderPos = LatLng(telemetry.lastLat, telemetry.lastLon)
+    val cameraPositionState = rememberCameraPositionState {
+        position = CameraPosition.fromLatLngZoom(riderPos, 14f)
+    }
+
+    LaunchedEffect(riderPos) {
+        cameraPositionState.animate(
+            CameraUpdateFactory.newLatLng(riderPos),
+            durationMs = 600
+        )
+    }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = NavyCard),
+        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("Live ride map", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("${telemetry.speedKmh} km/h", color = CyanAccent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+
+            GoogleMap(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
+                    .clip(RoundedCornerShape(12.dp)),
+                cameraPositionState = cameraPositionState,
+                properties = MapProperties(
+                    isMyLocationEnabled = false,
+                    isTrafficEnabled = false,
+                    mapStyleOptions = MapStyleOptions(DARK_COCKPIT_MAP_STYLE)
+                ),
+                uiSettings = MapUiSettings(
+                    zoomControlsEnabled = false,
+                    compassEnabled = false,
+                    myLocationButtonEnabled = false,
+                    mapToolbarEnabled = false,
+                    scrollGesturesEnabled = false,
+                    zoomGesturesEnabled = false,
+                    tiltGesturesEnabled = false,
+                    rotationGesturesEnabled = false
+                )
+            ) {
+                Marker(
+                    state = rememberUpdatedMarkerState(position = riderPos),
+                    title = "DSRxGuerilla 450"
+                )
+                if (telemetry.routePoints.size >= 2) {
+                    Polyline(
+                        points = telemetry.routePoints,
+                        color = CyanAccent,
+                        width = 8f
+                    )
+                }
+            }
+
+            OutlinedButton(
+                onClick = onOpenMap,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.Map, contentDescription = null, tint = CyanAccent)
+                Spacer(Modifier.width(8.dp))
+                Text("Open full map", color = CyanAccent)
+            }
+        }
+    }
+}
+
+@Composable
 fun FullScreenMapScreen(
     telemetry: TelemetryState,
     bleState: BleUiState,
