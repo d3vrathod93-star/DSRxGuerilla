@@ -43,6 +43,7 @@ import com.dsr.guerilla.nav.TripperNavListenerService
 import com.dsr.guerilla.sensors.RideTelemetryManager
 import com.dsr.guerilla.sensors.TelemetryState
 import com.dsr.guerilla.ui.FullScreenMapScreen
+import com.dsr.guerilla.ui.TripperMapPreview
 import com.dsr.guerilla.ui.theme.*
 import com.dsr.guerilla.wifi.WifiDirectState
 import com.dsr.guerilla.wifi.WifiDirectTripperManager
@@ -266,7 +267,14 @@ fun DSRxGuerillaApp(
                     wifiState = wifiState,
                     onToggleRecord = { telemetryManager.toggleRecording() }
                 )
-                2 -> TripperLinkScreen(bleState, bleManager, wifiState, wifiManager)
+                2 -> TripperLinkScreen(
+                    bleState = bleState,
+                    bleManager = bleManager,
+                    wifiState = wifiState,
+                    wifiManager = wifiManager,
+                    telemetry = telemetry,
+                    onOpenMap = { selectedTab = 1 }
+                )
                 3 -> GarageScreen(telemetry)
                 4 -> SafetyScreen(
                     telemetryManager = telemetryManager,
@@ -423,7 +431,9 @@ fun TripperLinkScreen(
     bleState: BleUiState,
     bleManager: TripperBleManager,
     wifiState: WifiDirectState,
-    wifiManager: WifiDirectTripperManager
+    wifiManager: WifiDirectTripperManager,
+    telemetry: TelemetryState,
+    onOpenMap: () -> Unit
 ) {
     val context = LocalContext.current
     var serviceUuid by remember { mutableStateOf(bleState.activeServiceUuid) }
@@ -435,6 +445,13 @@ fun TripperLinkScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item {
+            TripperMapPreview(
+                telemetry = telemetry,
+                onOpenMap = onOpenMap
+            )
+        }
+
         // Automatic Tripper Wi-Fi Direct Card
         item {
             Card(
